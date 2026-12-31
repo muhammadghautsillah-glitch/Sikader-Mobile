@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiKader — Absensi Kader Posyandu</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            tealbrand: {
+              600: '#0F7686',
+              700: '#0B6E7D',
+              800: '#095864',
+            },
+            amberbrand: {
+              400: '#FBBF24',
+              500: '#F59E0B',
+              600: '#EA580C',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html, body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #E6ECEF;
+      color: #0F172A;
+    }
+    .phone-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .phone-scroll::-webkit-scrollbar-thumb {
+      background: rgba(15, 118, 134, 0.25);
+      border-radius: 9999px;
+    }
+    @keyframes scanline {
+      0%, 100% { transform: translateY(-28px); opacity: 0.4; }
+      50% { transform: translateY(28px); opacity: 1; }
+    }
+    .animate-scanline {
+      animation: scanline 2.2s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-0 sm:p-4">
+  <!-- Desktop Helper Bar -->
+  <div class="hidden sm:flex items-center justify-between w-full max-w-[430px] mb-3 px-1 text-xs text-slate-600">
+    <div class="flex items-center gap-2">
+      <span class="inline-flex h-2.5 w-2.5 rounded-full bg-tealbrand-700"></span>
+      <span class="font-semibold text-slate-800">SiKader Mobile</span>
+      <span>• Ragawacana, Kuningan</span>
+    </div>
+    <button
+      id="openDrawerBtn"
+      type="button"
+      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-tealbrand-700 font-semibold shadow-sm hover:bg-teal-50 transition cursor-pointer"
+    >
+      <span>24 Layar</span>
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- Mobile App Shell -->
+  <div
+    id="phoneFrame"
+    class="relative w-full sm:w-[412px] h-[100dvh] sm:h-[844px] sm:rounded-[36px] bg-[#F3F6F8] sm:shadow-[0_24px_60px_rgba(11,110,125,0.22)] sm:border-[6px] sm:border-slate-900 overflow-hidden flex flex-col"
+  >
+    <!-- Toast / Message Box -->
+    <div
+      id="toastBox"
+      class="pointer-events-none fixed sm:absolute top-14 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-[360px] opacity-0 -translate-y-2 transition-all duration-200"
+    >
+      <div class="bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-2xl shadow-lg flex items-center justify-between gap-2">
+        <span id="toastText">Pesan</span>
+        <span class="text-amber-400 font-semibold">OK</span>
+      </div>
+    </div>
+
+    <!-- Top Mini Bar (Screen switcher trigger on mobile + status indicator) -->
+    <div class="shrink-0 bg-tealbrand-700 text-white px-4 py-2 flex items-center justify-between text-[11px] select-none">
+      <div class="flex items-center gap-1.5 font-medium">
+        <span id="screenCodeBadge" class="px-1.5 py-0.5 rounded bg-white/15 font-mono text-[10px]">07-beranda</span>
+        <span id="gpsIndicator" class="text-emerald-200">GPS 18m</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button
+          id="openDrawerBtnMobile"
+          type="button"
+          class="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-bold text-[10px] hover:bg-amber-400 transition cursor-pointer"
+        >
+          Semua Layar
+        </button>
+      </div>
+    </div>
+
+    <!-- Scrollable Screen Content -->
+    <main id="appContent" class="flex-1 overflow-y-auto phone-scroll pb-24"></main>
+
+    <!-- Bottom Navigation Bar (5 items) -->
+    <nav
+      id="bottomNav"
+      class="shrink-0 bg-white border-t border-slate-200/90 px-2 pt-1.5 pb-2.5 grid grid-cols-5 items-end relative z-20"
+    >
+      <button data-nav="beranda" class="nav-btn flex flex-col items-center gap-0.5 py-1 rounded-xl text-slate-500 hover:text-tealbrand-700 cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z" />
+        </svg>
+        <span class="text-[10px] font-semibold">Beranda</span>
+      </button>
+
+      <button data-nav="balita" class="nav-btn flex flex-col items-center gap-0.5 py-1 rounded-xl text-slate-500 hover:text-tealbrand-700 cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-5-3.87M9 20H4v-2a4 4 0 015-3.87m6-4a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span class="text-[10px] font-semibold">Balita</span>
+      </button>
+
+      <button
+        data-nav="scan"
+        class="nav-btn flex flex-col items-center justify-end -mt-5 cursor-pointer group"
+      >
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 text-white shadow-[0_8px_20px_rgba(234,88,12,0.38)] flex items-center justify-center ring-4 ring-white group-active:scale-95 transition">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7V5a1 1 0 011-1h2M20 7V5a1 1 0 00-1-1h-2M4 17v2a1 1 0 001 1h2M20 17v2a1 1 0 01-1 1h-2M7 12h10" />
+          </svg>
+        </div>
+        <span class="text-[10px] font-bold text-amber-600 mt-1">Scan QR</span>
+      </button>
+
+      <button data-nav="riwayat" class="nav-btn flex flex-col items-center gap-0.5 py-1 rounded-xl text-slate-500 hover:text-tealbrand-700 cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span class="text-[10px] font-semibold">Riwayat</span>
+      </button>
+
+      <button data-nav="profil" class="nav-btn flex flex-col items-center gap-0.5 py-1 rounded-xl text-slate-500 hover:text-tealbrand-700 cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+        </svg>
+        <span class="text-[10px] font-semibold">Profil</span>
+      </button>
+    </nav>
+
+    <!-- Screen Switcher Drawer / Modal -->
+    <div id="screenDrawer" class="hidden absolute inset-0 z-40 bg-slate-900/60 backdrop-blur-[2px] flex flex-col justify-end">
+      <div class="bg-white rounded-t-3xl max-h-[85%] flex flex-col overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Navigasi Cepat Layar SiKader</h2>
+            <p class="text-[11px] text-slate-500">Pilih layar untuk melompat langsung ke prototipe</p>
+          </div>
+          <button id="closeDrawerBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200 cursor-pointer">
+            Tutup
+          </button>
+        </div>
+        <div id="screenDrawerList" class="p-3 overflow-y-auto phone-scroll grid grid-cols-2 gap-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // STATE & DUMMY DATA (Posyandu Desa Ragawacana, Kuningan — Des 2026)
+    // =========================================================================
+    const state = {
+      screen: 'beranda',
+      showNav: true,
+      onboardingStep: 0,
+      loginDarkPreview: false,
+      jadwalTab: 'Data', // Data | Memuat | Kosong | Gagal
+      selectedDay: 24,
+      scanResultState: 'Berhasil',
+      riwayatFilter: '12 Bulan',
+      pengajuanTab: 'Ajukan Baru', // Ajukan Baru | Status (2)
+      pengajuanList: [
+        { kegiatan: 'Posyandu Balita November', jenis: 'Izin', tanggal: '20 Nov 2026', status: 'Disetujui', catatan: 'Disetujui Sekretaris' },
+        { kegiatan: 'Posyandu Balita April', jenis: 'Koreksi', tanggal: '17 Apr 2026', status: 'Menunggu', catatan: 'Menunggu verifikasi Ketua' },
+      ],
+      notifReadIds: [],
+      permissions: {
+        camera: true,
+        gps: true,
+      },
+      accountStatus: 'Aktif', // Sesi Habis | Menunggu | Ditolak | Nonaktif | Aktif
+      photoEditor: {
+        zoom: 120,
+        rotate: 0,
+        savedAvatar: 'KC',
+      },
+      balitaFilterStatus: 'Semua', // Semua | Sudah | Belum
+      balitaFilterRT: 'Semua RT',
+      balitaSearch: '',
+      balitaGalleryMode: 'daftar', // daftar | memuat | kosong | gagal | offline
+      selectedBalitaId: 'b1',
+      balitaList: [
+        { id: 'b1', nama: 'Balita A', jk: 'L', usia: '18 bln', rt: 'RT 01', kia: 'Ya', bb: '10.35', tb: '80.2', lk: '46.5', lila: '14.2', statusUkur: 'Sudah', posisi: 'Berdiri', ortu: 'Ort. Balita A', hp: '081234567801', layanan: 'Vit A • PMT • KIA' },
+        { id: 'b2', nama: 'Balita B', jk: 'P', usia: '20 bln', rt: 'RT 02', kia: 'Ya', bb: '9.80', tb: '79.0', lk: '45.8', lila: '13.4', statusUkur: 'Sudah', posisi: 'Berdiri', ortu: 'Ort. Balita B', hp: '081234567802', layanan: 'Vit A • PMT', perhatian: 'BB turun 0,50 kg, pantau makan' },
+        { id: 'b3', nama: 'Balita C', jk: 'L', usia: '10 bln', rt: 'RT 03', kia: 'Ya', bb: '7.90', tb: '70.1', lk: '44.5', lila: '12.2', statusUkur: 'Sudah', posisi: 'Telentang', ortu: 'Ort. Balita C', hp: '081234567803', layanan: 'Vit A • PMT', perhatian: 'LILA <12,5 cm • BB tidak naik' },
+        { id: 'b4', nama: 'Balita D', jk: 'P', usia: '14 bln', rt: 'RT 01', kia: 'Ya', bb: '9.40', tb: '75.5', lk: '45.0', lila: '13.8', statusUkur: 'Sudah', posisi: 'Berdiri', ortu: 'Ort. Balita D', hp: '081234567804', layanan: 'KIA Lengkap' },
+        { id: 'b5', nama: 'Balita E', jk: 'L', usia: '22 bln', rt: 'RT 02', kia: 'Tidak', bb: '10.90', tb: '82.0', lk: '47.1', lila: '14.0', statusUkur: 'Belum', posisi: 'Belum diukur', ortu: 'Ort. Balita E', hp: '081234567805', layanan: 'Menunggu jadwal' },
+        { id: 'b6', nama: 'Balita F', jk: 'P', usia: '16 bln', rt: 'RT 01', kia: 'Ya', bb: '8.70', tb: '74.2', lk: '44.8', lila: '13.1', statusUkur: 'Belum', posisi: 'Belum diukur', ortu: 'Ort. Balita F', hp: '081234567806', layanan: 'Absen 2 bln', perhatian: 'Absen 2 bulan berturut (Okt & Nov)' },
+      ],
+      notifications: [
+        { id: 'n1', group: 'Hari Ini • 24 Des 2026', title: 'Pengingat Kegiatan H-2', body: 'Posyandu Balita Desember dilaksanakan Kamis pukul 08:00 WIB.', badge: 'Baru', tone: 'amber' },
+        { id: 'n2', group: 'Hari Ini • 24 Des 2026', title: 'Pengumuman Baru', body: 'Mohon hadir pukul 07:45 WIB membawa HP Android untuk scan QR.', badge: 'Info', tone: 'teal' },
+        { id: 'n3', group: 'Sebelumnya • 20 Nov 2026', title: 'Absen Berhasil Dicatat', body: 'Kehadiran Posyandu November tercatat pukul 08:08 WIB (Scan QR).', badge: 'Selesai', tone: 'emerald' },
+        { id: 'n4', group: 'Sebelumnya • 17 Apr 2026', title: 'Pengajuan Izin Disetujui', body: 'Izin Posyandu April disetujui oleh Sekretaris Posyandu.', badge: 'Disetujui', tone: 'slate' },
+      ],
+    };
+
+    const SCREENS = [
+      { id: 'splash', code: '01-splash', label: 'Splash Screen', group: 'Auth' },
+      { id: 'panduan', code: '02-panduan', label: 'Panduan (3 Langkah)', group: 'Auth' },
+      { id: 'login', code: '03-login', label: 'Masuk SiKader', group: 'Auth' },
+      { id: 'registrasi', code: '04-registrasi', label: 'Daftar Akun Baru', group: 'Auth' },
+      { id: 'lupa-password', code: '05-lupa-password', label: 'Lupa Kata Sandi', group: 'Auth' },
+      { id: 'menunggu-verifikasi', code: '06-menunggu-verifikasi', label: 'Menunggu Verifikasi', group: 'Auth' },
+      { id: 'beranda', code: '07-beranda', label: 'Beranda Kader', group: 'Utama' },
+      { id: 'jadwal', code: '08-jadwal', label: 'Jadwal Kegiatan', group: 'Jadwal' },
+      { id: 'jadwal-detail', code: '09-jadwal-detail', label: 'Detail Kegiatan', group: 'Jadwal' },
+      { id: 'scan', code: '10-scan-qr', label: 'Scan QR Absensi', group: 'Absensi' },
+      { id: 'scan-hasil', code: '11-scan-hasil', label: 'Hasil Scan QR', group: 'Absensi' },
+      { id: 'riwayat', code: '12-riwayat', label: 'Riwayat Kehadiran', group: 'Absensi' },
+      { id: 'pengajuan', code: '13-pengajuan', label: 'Pengajuan Izin/Koreksi', group: 'Absensi' },
+      { id: 'notifikasi', code: '14-notifikasi', label: 'Notifikasi', group: 'Utama' },
+      { id: 'profil', code: '15-profil', label: 'Profil Saya', group: 'Profil' },
+      { id: 'profil-editor-foto', code: '15-editor-foto', label: 'Editor Foto Profil', group: 'Profil' },
+      { id: 'izin-perangkat', code: '16-izin-perangkat', label: 'Izin Kamera & Lokasi', group: 'Profil' },
+      { id: 'status-sesi-akun', code: '17-status-sesi-akun', label: 'Status Sesi & Akun', group: 'Profil' },
+      { id: 'galeri-keadaan', code: '18-galeri-keadaan', label: 'Galeri Keadaan', group: 'Balita' },
+      { id: 'balita', code: '19-balita-daftar', label: 'Data Balita', group: 'Balita' },
+      { id: 'balita-form', code: '20-balita-form', label: 'Tambah Data Balita', group: 'Balita' },
+      { id: 'balita-ukur', code: '21-balita-ukur', label: 'Catat Pengukuran', group: 'Balita' },
+      { id: 'balita-detail', code: '22-balita-detail', label: 'Detail & Grafik Balita', group: 'Balita' },
+      { id: 'balita-perhatian', code: '23-balita-perhatian', label: 'Perlu Perhatian', group: 'Balita' },
+    ];
+
+    // =========================================================================
+    // UTILITIES
+    // =========================================================================
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      const txt = document.getElementById('toastText');
+      txt.textContent = msg;
+      box.classList.remove('opacity-0', '-translate-y-2');
+      box.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => {
+        box.classList.add('opacity-0', '-translate-y-2');
+        box.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    function go(screenId) {
+      state.screen = screenId;
+      render();
+      document.getElementById('appContent').scrollTop = 0;
+    }
+
+    function headerBar(title, subtitle, backTo = 'beranda', rightHtml = '') {
+      return `
+        <div class="bg-tealbrand-700 text-white px-4 pt-3 pb-4 rounded-b-3xl shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <button
+                type="button"
+                onclick="go('${backTo}')"
+                class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center shrink-0 cursor-pointer"
+                aria-label="Kembali"
+              >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <div class="min-w-0">
+                <h1 class="text-base font-bold leading-tight truncate">${title}</h1>
+                <p class="text-[11px] text-teal-100 truncate">${subtitle}</p>
+              </div>
+            </div>
+            ${rightHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // SCREEN RENDERERS
+    // =========================================================================
+    function renderSplash() {
+      return `
+        <div class="min-h-full bg-gradient-to-b from-tealbrand-700 via-tealbrand-600 to-tealbrand-800 text-white flex flex-col items-center justify-between p-7 text-center">
+          <div class="pt-10"></div>
+          <div class="flex flex-col items-center">
+            <div class="w-24 h-24 rounded-3xl bg-white text-tealbrand-700 shadow-xl flex items-center justify-center mb-5">
+              <svg class="w-14 h-14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                <path stroke-linecap="round" d="M14 17.5h7M17.5 14v7" />
+              </svg>
+            </div>
+            <h1 class="text-3xl font-extrabold tracking-tight">SiKader</h1>
+            <p class="text-sm text-teal-100 mt-1 font-medium">Absensi Kader Posyandu</p>
+            <span class="mt-3 inline-flex items-center px-3 py-1 rounded-full bg-white/15 text-xs font-medium">
+              Desa Ragawacana • Kuningan
+            </span>
+          </div>
+          <div class="w-full max-w-[240px] space-y-3 pb-4">
+            <div class="h-1.5 w-full bg-white/20 rounded-full overflow-hidden">
+              <div class="h-full w-3/4 bg-amber-400 rounded-full"></div>
+            </div>
+            <p class="text-[11px] text-teal-100">Menyiapkan jadwal kegiatan...</p>
+            <button
+              type="button"
+              onclick="go('panduan')"
+              class="w-full py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow cursor-pointer"
+            >
+              Mulai Panduan
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPanduan() {
+      const steps = [
+        {
+          step: 'Langkah 1 dari 3',
+          title: 'Absen Cepat, Tanpa Antre',
+          desc: 'Cukup arahkan kamera HP ke kode QR milik Sekretaris saat kegiatan posyandu dimulai.',
+          color: 'from-teal-50 to-emerald-50',
+        },
+        {
+          step: 'Langkah 2 dari 3',
+          title: 'Validasi GPS & Jam Server',
+          desc: 'Sistem memastikan Anda berada dalam radius 100 meter dari Balai Desa Ragawacana.',
+          color: 'from-amber-50 to-orange-50',
+        },
+        {
+          step: 'Langkah 3 dari 3',
+          title: 'Catat Balita & Pantau Gizi',
+          desc: 'Input pengukuran BB, TB, LK, dan LILA balita serta pantau notifikasi tindak lanjut.',
+          color: 'from-sky-50 to-teal-50',
+        },
+      ];
+      const cur = steps[state.onboardingStep];
+      return `
+        <div class="min-h-full bg-white flex flex-col justify-between p-5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-slate-500">${cur.step}</span>
+            <button type="button" onclick="go('login')" class="font-bold text-tealbrand-700 hover:underline cursor-pointer">Lewati</button>
+          </div>
+
+          <div class="my-6 flex flex-col items-center text-center">
+            <div class="w-full rounded-3xl bg-gradient-to-br ${cur.color} border border-slate-100 p-7 mb-6 flex flex-col items-center">
+              <div class="w-24 h-24 rounded-2xl bg-white shadow-md border-2 border-tealbrand-700/20 flex items-center justify-center relative">
+                <div class="w-14 h-14 border-4 border-amber-500 rounded-xl flex items-center justify-center">
+                  <div class="w-9 h-0.5 bg-tealbrand-700"></div>
+                </div>
+                <span class=" -bottom-2 -right-2 absolute w-7 h-7 rounded-full bg-emerald-500 text-white text-xs font-bold flex items-center justify-center shadow">✓</span>
+              </div>
+            </div>
+            <h2 class="text-xl font-extrabold text-slate-900">${cur.title}</h2>
+            <p class="text-sm text-slate-600 mt-2 leading-relaxed max-w-[300px]">${cur.desc}</p>
+            <div class="flex items-center gap-1.5 mt-6">
+              ${[0, 1, 2].map((i) => `<span class="h-2 rounded-full transition-all ${i === state.onboardingStep ? 'w-6 bg-tealbrand-700' : 'w-2 bg-slate-300'}"></span>`).join('')}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 pb-2">
+            <button
+              type="button"
+              onclick="state.onboardingStep = Math.max(0, state.onboardingStep - 1); render();"
+              class="py-3 rounded-2xl border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 cursor-pointer ${state.onboardingStep === 0 ? 'opacity-40' : ''}"
+            >
+              Kembali
+            </button>
+            <button
+              type="button"
+              onclick="if (state.onboardingStep < 2) { state.onboardingStep++; render(); } else { go('login'); }"
+              class="py-3 rounded-2xl bg-tealbrand-700 hover:bg-tealbrand-800 text-white font-bold text-sm shadow cursor-pointer"
+            >
+              ${state.onboardingStep < 2 ? 'Berikutnya →' : 'Masuk Sekarang'}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLogin() {
+      const dark = state.loginDarkPreview;
+      return `
+        <div class="min-h-full p-5 flex flex-col justify-between ${dark ? 'bg-slate-950 text-white' : 'bg-[#F3F6F8] text-slate-900'}">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold ${dark ? 'text-slate-400' : 'text-slate-500'}">Posyandu Desa Ragawacana</span>
+            <button
+              type="button"
+              onclick="state.loginDarkPreview = !state.loginDarkPreview; render();"
+              class="px-3 py-1 rounded-full text-xs font-semibold border ${dark ? 'bg-slate-800 border-slate-700 text-amber-300' : 'bg-white border-slate-200 text-slate-700'} cursor-pointer"
+            >
+              ${dark ? '☀ Light' : '☾ Dark'}
+            </button>
+          </div>
+
+          <div class="my-4 rounded-3xl p-5 shadow-sm border ${dark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-100'} space-y-4">
+            <div class="text-center">
+              <div class="w-12 h-12 rounded-2xl bg-tealbrand-700 text-white mx-auto flex items-center justify-center font-extrabold text-lg shadow">SK</div>
+              <h1 class="text-xl font-extrabold mt-2.5">Masuk ke SiKader</h1>
+              <p class="text-xs ${dark ? 'text-slate-400' : 'text-slate-500'}">Posyandu Desa Ragawacana</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold mb-1">Email Kader</label>
+              <input
+                type="email"
+                value="kader.c@ragawacana.id"
+                class="w-full px-3.5 py-2.5 rounded-xl border text-sm ${dark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200'}"
+              />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-semibold">Kata Sandi</label>
+                <button type="button" onclick="go('lupa-password')" class="text-xs font-semibold text-tealbrand-600 hover:underline cursor-pointer">Lupa sandi?</button>
+              </div>
+              <input
+                type="password"
+                value="••••••••••••"
+                class="w-full px-3.5 py-2.5 rounded-xl border text-sm ${dark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200'}"
+              />
+            </div>
+
+            <button
+              type="button"
+              onclick="showToast('Berhasil masuk sebagai Kader C'); go('beranda');"
+              class="w-full py-3 rounded-2xl bg-tealbrand-700 hover:bg-tealbrand-800 text-white font-bold text-sm shadow cursor-pointer"
+            >
+              Masuk
+            </button>
+
+            <div class="text-center text-[11px] ${dark ? 'text-slate-400' : 'text-slate-400'}">atau</div>
+
+            <button
+              type="button"
+              onclick="showToast('Masuk dengan Google Ragawacana'); go('beranda');"
+              class="w-full py-2.5 rounded-2xl border font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer ${dark ? 'border-slate-700 bg-slate-800 text-white' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'}"
+            >
+              <span class="w-5 h-5 rounded-full bg-amber-500 text-white text-xs font-extrabold flex items-center justify-center">G</span>
+              Masuk dengan Google
+            </button>
+          </div>
+
+          <div class="space-y-2.5 text-center">
+            <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-medium">
+              Sudah didata Ketua? Masuk lewat Google saja.
+            </div>
+            <p class="text-xs text-slate-500">
+              Kader baru?
+              <button type="button" onclick="go('registrasi')" class="font-bold text-tealbrand-700 hover:underline cursor-pointer">Daftar akun mandiri</button>
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRegistrasi() {
+      return `
+        ${headerBar('Daftar Akun Baru', 'Daftar mandiri kader', 'login')}
+        <div class="p-4 space-y-3">
+          <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs leading-relaxed">
+            Jika email Anda sudah didata Ketua, cukup <strong>Masuk dengan Google</strong> atau <strong>Lupa kata sandi</strong>.
+          </div>
+          <div class="bg-white rounded-3xl p-4 border border-slate-100 space-y-3">
+            <div>
+              <label class="text-[11px] font-semibold text-slate-600">Pilih Posyandu</label>
+              <select class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50">
+                <option>Posyandu Desa Ragawacana</option>
+                <option>Posyandu Mekarsari</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[11px] font-semibold text-slate-600">Nama Lengkap</label>
+              <input type="text" placeholder="Contoh: Nama Anda" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+            </div>
+            <div>
+              <label class="text-[11px] font-semibold text-slate-600">Email</label>
+              <input type="email" placeholder="nama@email.com" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="text-[11px] font-semibold text-slate-600">No. HP</label>
+                <input type="text" placeholder="0812..." class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div>
+                <label class="text-[11px] font-semibold text-slate-600">RT</label>
+                <input type="text" value="RT 04" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              </div>
+            </div>
+            <div>
+              <label class="text-[11px] font-semibold text-slate-600">Kata Sandi</label>
+              <input type="password" placeholder="Minimal 8 karakter" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              <p class="text-[11px] text-slate-400 mt-1">Kekuatan: Sedang</p>
+            </div>
+            <button
+              type="button"
+              onclick="showToast('Pendaftaran terkirim, menunggu verifikasi Ketua'); go('menunggu-verifikasi');"
+              class="w-full py-3 rounded-2xl bg-tealbrand-700 hover:bg-tealbrand-800 text-white font-bold text-sm cursor-pointer"
+            >
+              Daftar Sekarang
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLupaPassword() {
+      return `
+        ${headerBar('Lupa Kata Sandi', 'Atur ulang kata sandi', 'login')}
+        <div class="p-4 space-y-3">
+          <div class="bg-white rounded-3xl p-4 border border-slate-100 space-y-3">
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Masukkan email terdaftar Anda. Kami akan mengirim tautan untuk membuat kata sandi baru.
+            </p>
+            <div>
+              <label class="text-[11px] font-semibold text-slate-600">Email</label>
+              <input type="email" value="kader.c@ragawacana.id" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+            </div>
+            <button
+              type="button"
+              onclick="showToast('Tautan atur ulang telah dikirim ke email')"
+              class="w-full py-3 rounded-2xl bg-tealbrand-700 text-white font-bold text-sm cursor-pointer"
+            >
+              Kirim Tautan Atur Ulang
+            </button>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs leading-relaxed">
+            <strong>Kader baru didata Ketua?</strong> Gunakan menu ini untuk membuat kata sandi pertama kali memakai email yang didaftarkan.
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMenungguVerifikasi() {
+      return `
+        <div class="min-h-full bg-white p-5 flex flex-col items-center justify-center text-center space-y-4">
+          <div class="w-16 h-16 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-2xl font-bold">◷</div>
+          <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">Menunggu Verifikasi</span>
+          <h1 class="text-xl font-extrabold text-slate-900">Pendaftaran Berhasil</h1>
+          <p class="text-xs text-slate-600 leading-relaxed max-w-[290px]">
+            Akun Anda sedang dicocokkan oleh Ketua <strong>Posyandu Desa Ragawacana</strong>. Anda bisa masuk setelah akun diaktifkan.
+          </p>
+          <div class="w-full rounded-2xl border border-teal-200 bg-teal-50/50 p-4 text-left text-xs space-y-2">
+            <div class="flex justify-between"><span class="text-slate-500">Nama</span><span class="font-bold text-slate-800">Calon Kader</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Posyandu</span><span class="font-bold text-slate-800">Desa Ragawacana</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Status</span><span class="font-bold text-amber-700">MENUNGGU</span></div>
+          </div>
+          <button type="button" onclick="showToast('Status masih MENUNGGU verifikasi Ketua')" class="w-full py-3 rounded-2xl bg-tealbrand-700 text-white font-bold text-sm cursor-pointer">
+            Cek Status Akun
+          </button>
+          <button type="button" onclick="go('login')" class="w-full py-2.5 rounded-2xl border border-slate-200 text-slate-700 font-semibold text-sm cursor-pointer">
+            Kembali ke Login
+          </button>
+        </div>
+      `;
+    }
+
+    function renderBeranda() {
+      const unread = state.notifications.length - state.notifReadIds.length;
+      return `
+        <div class="p-4 space-y-3.5">
+          <!-- Top Header Card -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-100 shadow-sm flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-2xl bg-tealbrand-700 text-white font-bold flex items-center justify-center text-sm">
+                ${state.photoEditor.savedAvatar}
+              </div>
+              <div>
+                <p class="text-[11px] text-slate-500 font-medium">Desa Ragawacana</p>
+                <h1 class="text-base font-extrabold text-slate-900">Halo, Kader C</h1>
+              </div>
+            </div>
+            <button
+              type="button"
+              onclick="go('notifikasi')"
+              class="relative w-10 h-10 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-teal-50 cursor-pointer"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0a3 3 0 11-6 0h6z" />
+              </svg>
+              ${unread > 0 ? `<span class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">${unread}</span>` : ''}
+            </button>
+          </div>
+
+          <!-- Nearest Schedule Card -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-100 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-bold tracking-wider uppercase text-slate-400">Jadwal Terdekat</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">✓ DIBUKA</span>
+            </div>
+            <div onclick="go('jadwal-detail')" class="cursor-pointer">
+              <h2 class="text-base font-extrabold text-slate-900">Posyandu Balita Desember</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Kamis, 24 Des 2026 • 08:00–11:00 WIB</p>
+              <p class="text-xs text-slate-500">Balai Desa Ragawacana</p>
+            </div>
+            <button
+              type="button"
+              onclick="go('scan')"
+              class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-sm shadow flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>Scan QR Sekarang</span>
+            </button>
+          </div>
+
+          <!-- Attendance Summary -->
+          <div onclick="go('riwayat')" class="bg-white rounded-3xl p-4 border border-slate-100 shadow-sm flex items-center justify-between cursor-pointer">
+            <div class="flex items-center gap-3.5">
+              <div class="w-14 h-14 rounded-full border-[5px] border-tealbrand-700 flex items-center justify-center font-extrabold text-sm text-tealbrand-700">
+                92%
+              </div>
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Kehadiran Saya</h3>
+                <p class="text-xs text-slate-500">11 dari 12 selesai • 1 izin</p>
+                <span class="inline-block mt-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-semibold">✓ 7× hadir beruntun</span>
+              </div>
+            </div>
+            <span class="text-slate-400 text-lg">›</span>
+          </div>
+
+          <!-- Quick Actions -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="go('jadwal')" class="bg-white p-3.5 rounded-2xl border border-slate-100 text-left flex items-center gap-2.5 hover:border-teal-200 cursor-pointer">
+              <span class="w-9 h-9 rounded-xl bg-teal-50 text-tealbrand-700 flex items-center justify-center font-bold text-sm">📅</span>
+              <span class="text-xs font-bold text-slate-800">Jadwal</span>
+            </button>
+            <button type="button" onclick="go('balita')" class="bg-white p-3.5 rounded-2xl border border-slate-100 text-left flex items-center gap-2.5 hover:border-teal-200 cursor-pointer">
+              <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-sm">👶</span>
+              <span class="text-xs font-bold text-slate-800">Data Balita</span>
+            </button>
+            <button type="button" onclick="go('pengajuan')" class="bg-white p-3.5 rounded-2xl border border-slate-100 text-left flex items-center gap-2.5 hover:border-teal-200 cursor-pointer">
+              <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center font-bold text-sm">📝</span>
+              <span class="text-xs font-bold text-slate-800">Ajukan Izin</span>
+            </button>
+            <button type="button" onclick="go('panduan')" class="bg-white p-3.5 rounded-2xl border border-slate-100 text-left flex items-center gap-2.5 hover:border-teal-200 cursor-pointer">
+              <span class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center font-bold text-sm">📖</span>
+              <span class="text-xs font-bold text-slate-800">Panduan</span>
+            </button>
+          </div>
+
+          <!-- Weather Card -->
+          <div onclick="go('jadwal-detail')" class="bg-white rounded-3xl p-3.5 border border-slate-100 flex items-center justify-between cursor-pointer">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center text-lg">⛅</div>
+              <div>
+                <p class="text-xs font-bold text-slate-900">Cerah Berawan • 29°C</p>
+                <p class="text-[11px] text-slate-500">Prakiraan BMKG • Ragawacana</p>
+              </div>
+            </div>
+            <span class="text-xs font-bold text-tealbrand-700">Detail</span>
+          </div>
+
+          <!-- Announcements -->
+          <div onclick="go('notifikasi')" class="bg-white rounded-3xl p-3.5 border border-slate-100 flex items-center justify-between cursor-pointer">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-bold text-slate-900">Pengumuman Terbaru</span>
+                <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">Baru</span>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-0.5">Hadir pukul 07:45 WIB & bawa HP aktif.</p>
+            </div>
+            <span class="text-slate-400">›</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderJadwal() {
+      const days = Array.from({ length: 31 }, (_, i) => i + 1);
+      const tabs = ['Data', 'Memuat', 'Kosong', 'Gagal'];
+      return `
+        ${headerBar('Jadwal Kegiatan', 'Desember 2026 • Desa Ragawacana', 'beranda')}
+        <div class="p-4 space-y-3">
+          <!-- Calendar Card -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-100 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-sm font-bold text-slate-900">Desember 2026</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">1 Kegiatan</span>
+            </div>
+            <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400 mb-1.5">
+              <span>S</span><span>S</span><span>R</span><span>K</span><span>J</span><span>S</span><span>M</span>
+            </div>
+            <div class="grid grid-cols-7 gap-1 text-center text-xs">
+              ${days.map((d) => {
+                const isEvent = d === 24;
+                const selected = d === state.selectedDay;
+                return `
+                  <button
+                    type="button"
+                    onclick="state.selectedDay = ${d}; render();"
+                    class="h-8 rounded-xl flex flex-col items-center justify-center relative cursor-pointer ${
+                      selected ? 'bg-tealbrand-700 text-white font-bold' : 'text-slate-700 hover:bg-slate-100'
+                    }"
+                  >
+                    <span>${d}</span>
+                    ${isEvent ? `<span class="w-1.5 h-1.5 rounded-full ${selected ? 'bg-amber-300' : 'bg-amber-500'}"></span>` : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- State Tabs -->
+          <div class="grid grid-cols-4 gap-1.5">
+            ${tabs.map((t) => `
+              <button
+                type="button"
+                onclick="state.jadwalTab = '${t}'; render();"
+                class="py-2 rounded-xl text-xs font-bold border cursor-pointer ${
+                  state.jadwalTab === t ? 'bg-tealbrand-700 text-white border-tealbrand-700' : 'bg-white text-slate-600 border-slate-200'
+                }"
+              >
+                ${t}
+              </button>
+            `).join('')}
+          </div>
+
+          ${state.jadwalTab === 'Data' ? `
+            <div onclick="go('jadwal-detail')" class="bg-white rounded-2xl p-4 border border-slate-100 flex items-center justify-between cursor-pointer hover:border-teal-300">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Posyandu Balita Desember</h3>
+                <p class="text-xs text-slate-500">Kamis, 24 Des 2026 • 08:00–11:00 WIB</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">DIBUKA</span>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Posyandu Balita November</h3>
+                <p class="text-xs text-slate-500">Jumat, 20 Nov 2026 • 08:00–11:00 WIB</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">SELESAI</span>
+            </div>
+          ` : state.jadwalTab === 'Memuat' ? `
+            <div class="bg-white rounded-2xl p-6 text-center space-y-2 border border-slate-100">
+              <div class="w-8 h-8 border-4 border-tealbrand-700 border-t-transparent rounded-full animate-spin mx-auto"></div>
+              <p class="text-xs font-semibold text-slate-600">Memuat jadwal kegiatan...</p>
+            </div>
+          ` : state.jadwalTab === 'Kosong' ? `
+            <div class="bg-white rounded-2xl p-6 text-center space-y-2 border border-slate-100">
+              <p class="text-sm font-bold text-slate-800">Belum Ada Jadwal</p>
+              <p class="text-xs text-slate-500">Tidak ada kegiatan posyandu pada tanggal yang dipilih.</p>
+            </div>
+          ` : `
+            <div class="bg-white rounded-2xl p-6 text-center space-y-3 border border-rose-200">
+              <p class="text-sm font-bold text-rose-700">Gagal Memuat Jadwal</p>
+              <p class="text-xs text-slate-500">Periksa koneksi internet Anda lalu coba lagi.</p>
+              <button type="button" onclick="state.jadwalTab = 'Data'; render();" class="px-4 py-2 rounded-xl bg-tealbrand-700 text-white text-xs font-bold cursor-pointer">Coba Lagi</button>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderJadwalDetail() {
+      return `
+        ${headerBar('Detail Kegiatan', 'Informasi & cuaca', 'jadwal')}
+        <div class="p-4 space-y-3">
+          <div class="bg-white rounded-3xl p-4 border border-slate-100 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">DIBUKA</span>
+              <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">H-2 hari</span>
+            </div>
+            <h2 class="text-lg font-extrabold text-slate-900">Posyandu Balita Desember</h2>
+            <div class="divide-y divide-slate-100 text-xs">
+              <div class="py-2 flex justify-between"><span class="text-slate-500">Tanggal</span><span class="font-semibold">Kamis, 24 Des 2026</span></div>
+              <div class="py-2 flex justify-between"><span class="text-slate-500">Jam</span><span class="font-semibold">08:00–11:00 WIB</span></div>
+              <div class="py-2 flex justify-between"><span class="text-slate-500">Petugas QR</span><span class="font-semibold">Kader B (Sekretaris)</span></div>
+              <div class="py-2 flex justify-between"><span class="text-slate-500">Lokasi</span><span class="font-semibold">Balai Desa</span></div>
+              <div class="py-2 flex justify-between"><span class="text-slate-500">Radius QR</span><span class="font-semibold text-tealbrand-700">100 meter</span></div>
+              <div class="py-2 flex justify-between"><span class="text-slate-500">Kehadiran</span><span class="px-2 py-0.5 rounded bg-slate-100 font-semibold">Belum absen</span></div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-100 flex items-center gap-3">
+            <span class="text-2xl">⛅</span>
+            <div>
+              <p class="text-xs font-bold text-slate-900">Cerah Berawan • 29°C</p>
+              <p class="text-[11px] text-slate-500">Sumber: BMKG (H-3 ke depan)</p>
+            </div>
+          </div>
+
+          <button type="button" onclick="go('scan')" class="w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow cursor-pointer">
+            Scan QR Absensi
+          </button>
+          <button type="button" onclick="go('pengajuan')" class="w-full py-3 rounded-2xl bg-white border border-slate-200 text-slate-800 font-bold text-sm hover:bg-slate-50 cursor-pointer">
+            Ajukan Izin / Sakit
+          </button>
+        </div>
+      `;
+    }
+
+    function renderScanQR() {
+      return `
+        ${headerBar('Scan QR Absensi', 'Posyandu Balita Desember', 'beranda')}
+        <div class="p-4 space-y-3">
+          <div class="bg-slate-950 rounded-3xl p-5 flex flex-col items-center justify-center relative overflow-hidden min-h-[260px]">
+            <div class="w-48 h-48 border-2 border-amber-400/80 rounded-3xl relative flex items-center justify-center">
+              <div class="w-40 h-0.5 bg-emerald-400 animate-scanline"></div>
+            </div>
+            <span class="mt-4 px-3 py-1 rounded-full bg-white/15 text-white text-[11px]">Arahkan ke kode QR Sekretaris</span>
+          </div>
+
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-100 space-y-2 text-xs">
+            <div class="p-2.5 rounded-xl bg-emerald-50 text-emerald-800 font-semibold flex items-center justify-between">
+              <span>✓ Anda di dalam area posyandu (18 m)</span>
+              <span class="text-[10px]">Radius 100m</span>
+            </div>
+            <div class="flex justify-between"><span class="text-slate-500">Jam Server</span><span class="font-bold text-tealbrand-700">08:08 WIB</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Akurasi GPS</span><span class="font-semibold">±6 meter</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Perangkat</span><span class="font-semibold">HP terdaftar</span></div>
+          </div>
+
+          <button
+            type="button"
+            onclick="state.scanResultState = 'Berhasil'; go('scan-hasil');"
+            class="w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow cursor-pointer"
+          >
+            Simulasi Scan QR
+          </button>
+          <div class="flex items-center justify-between text-xs px-1">
+            <button type="button" onclick="go('izin-perangkat')" class="text-tealbrand-700 font-semibold hover:underline cursor-pointer">Cek Izin Kamera & GPS</button>
+            <button type="button" onclick="go('pengajuan')" class="text-slate-500 hover:underline cursor-pointer">Absen manual</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderScanHasil() {
+      const states = [
+        { key: 'Berhasil', label: 'HADIR', desc: 'Kehadiran Posyandu Balita Desember tercatat HADIR pukul 08:08 WIB (jarak 18 m, sesuai jam server).', tone: 'emerald' },
+        { key: 'Terlambat', label: 'TERLAMBAT', desc: 'Kehadiran tercatat pukul 08:27 WIB (melewati batas toleransi 15 menit).', tone: 'amber' },
+        { key: 'Luar Jam', label: 'LUAR JAM', desc: 'Kode QR hanya aktif pada pukul 07:30–11:30 WIB.', tone: 'slate' },
+        { key: 'QR Lewat', label: 'QR KEDALUWARSA', desc: 'Token QR sudah berakhir. Minta Sekretaris memperbarui QR.', tone: 'rose' },
+        { key: 'Luar Radius', label: 'LUAR RADIUS', desc: 'Posisi Anda terdeteksi 240 m dari Balai Desa (batas 100 m).', tone: 'rose' },
+        { key: 'HP Salah', label: 'PERANGKAT TIDAK COCOK', desc: 'Akun Kader C terdaftar pada perangkat Android lain.', tone: 'rose' },
+        { key: 'Sudah', label: 'SUDAH ABSEN', desc: 'Absensi Anda untuk kegiatan ini sudah tercatat sebelumnya.', tone: 'teal' },
+      ];
+      const cur = states.find((s) => s.key === state.scanResultState) || states[0];
+      return `
+        ${headerBar('Hasil Scan QR', '7 contoh hasil pemindaian', 'scan')}
+        <div class="p-4 space-y-3.5">
+          <div class="flex flex-wrap gap-1.5">
+            ${states.map((s) => `
+              <button
+                type="button"
+                onclick="state.scanResultState = '${s.key}'; render();"
+                class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold border cursor-pointer ${
+                  state.scanResultState === s.key ? 'bg-tealbrand-700 text-white border-tealbrand-700' : 'bg-white text-slate-700 border-slate-200'
+                }"
+              >
+                ${s.key}
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="bg-white rounded-3xl p-6 border border-slate-100 text-center space-y-3 shadow-sm">
+            <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 mx-auto flex items-center justify-center text-2xl font-extrabold">✓</div>
+            <span class="inline-block px-3 py-1 rounded-full bg-slate-100 text-slate-800 text-[11px] font-bold">${cur.label}</span>
+            <h2 class="text-lg font-extrabold text-slate-900">Status: ${state.scanResultState}</h2>
+            <p class="text-xs text-slate-600 leading-relaxed">${cur.desc}</p>
+            <button type="button" onclick="go('beranda')" class="w-full py-3 rounded-2xl bg-tealbrand-700 text-white font-bold text-sm cursor-pointer">
+              Kembali ke Beranda
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRiwayat() {
+      const filters = ['12 Bulan', 'Semua', 'Hadir (11)', 'Izin/Sakit (1)'];
+      const records = [
+        { title: 'Posyandu Balita Nov', date: '20 Nov 2026 • 08:08 WIB • Scan QR', badge: 'Hadir', tone: 'emerald' },
+        { title: 'Posyandu Balita Okt', date: '16 Okt 2026 • 08:05 WIB • Scan QR', badge: 'Hadir', tone: 'emerald' },
+        { title: 'Posyandu Balita Apr', date: '17 Apr 2026 • Disetujui Ketua', badge: 'Izin', tone: 'sky' },
+        { title: 'Posyandu Balita Mar', date: '19 Mar 2026 • 08:22 WIB • Scan QR', badge: 'Telat', tone: 'amber' },
+      ];
+      return `
+        ${headerBar('Riwayat Kehadiran', 'Kader C • 12 kegiatan terakhir', 'beranda')}
+        <div class="p-4 space-y-3.5">
+          <div class="flex gap-1.5 overflow-x-auto pb-1">
+            ${filters.map((f) => `
+              <button
+                type="button"
+                onclick="state.riwayatFilter = '${f}'; render();"
+                class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 cursor-pointer ${
+                  state.riwayatFilter === f ? 'bg-tealbrand-700 text-white' : 'bg-white text-slate-600 border border-slate-200'
+                }"
+              >
+                ${f}
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="bg-white rounded-3xl p-4 border border-slate-100 flex items-center justify-between">
+            <div class="w-16 h-16 rounded-full border-[6px] border-tealbrand-700 flex items-center justify-center font-extrabold text-sm text-tealbrand-700">92%</div>
+            <div class="space-y-1 text-xs">
+              <div class="flex items-center justify-between gap-6"><span class="text-slate-600">● Hadir</span><span class="font-bold">11</span></div>
+              <div class="flex items-center justify-between gap-6"><span class="text-slate-600">● Terlambat</span><span class="font-bold">1</span></div>
+              <div class="flex items-center justify-between gap-6"><span class="text-slate-600">● Izin</span><span class="font-bold">1</span></div>
+              <div class="flex items-center justify-between gap-6"><span class="text-slate-600">● Sakit / Alpa</span><span class="font-bold">0</span></div>
+            </div>
+          </div>
+
+          <!-- Inline SVG 12-Month Chart -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-100 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-slate-900">Grafik 12 Bulan</h3>
+              <span class="px-2 py-0.5 rounded bg-rose-50 text-rose-600 text-[10px] font-bold">Batas 75%</span>
+            </div>
+            <svg viewBox="0 0 320 95" class="w-full h-24 overflow-visible">
+              <line x1="0" y1="24" x2="320" y2="24" stroke="#F43F5E" stroke-dasharray="4 4" stroke-width="1.2" />
+              <polyline
+                fill="none"
+                stroke="#0F7686"
+                stroke-width="3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                points="10,20 38,16 66,22 94,16 122,52 150,16 178,16 206,20 234,16 262,16 290,16 310,16"
+              />
+              <circle cx="122" cy="52" r="4.5" fill="#F59E0B" />
+            </svg>
+          </div>
+
+          <div class="space-y-2">
+            ${records.map((r) => `
+              <div class="bg-white rounded-2xl p-3.5 border border-slate-100 flex items-center justify-between">
+                <div>
+                  <p class="text-xs font-bold text-slate-900">${r.title}</p>
+                  <p class="text-[11px] text-slate-500">${r.date}</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-teal-50 text-tealbrand-700 text-[10px] font-bold">${r.badge}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPengajuan() {
+      return `
+        ${headerBar('Pengajuan', 'Izin, sakit & koreksi', 'riwayat')}
+        <div class="p-4 space-y-3">
+          <div class="grid grid-cols-2 gap-2 bg-white p-1 rounded-2xl border border-slate-200">
+            ${['Ajukan Baru', 'Status (2)'].map((t) => `
+              <button
+                type="button"
+                onclick="state.pengajuanTab = '${t}'; render();"
+                class="py-2 rounded-xl text-xs font-bold cursor-pointer ${
+                  state.pengajuanTab === t ? 'bg-tealbrand-700 text-white' : 'text-slate-600'
+                }"
+              >
+                ${t}
+              </button>
+            `).join('')}
+          </div>
+
+          ${state.pengajuanTab === 'Ajukan Baru' ? `
+            <div class="bg-white rounded-3xl p-4 border border-slate-100 space-y-3">
+              <div>
+                <label class="text-[11px] font-semibold text-slate-600">Kegiatan</label>
+                <select id="pengajuanKegiatan" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50">
+                  <option>Posyandu Balita Desember</option>
+                  <option>Posyandu Balita November</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] font-semibold text-slate-600">Jenis</label>
+                <select id="pengajuanJenis" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50">
+                  <option>Izin</option>
+                  <option>Sakit</option>
+                  <option>Koreksi</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] font-semibold text-slate-600">Alasan (wajib)</label>
+                <textarea id="pengajuanAlasan" rows="3" placeholder="Tulis alasan singkat..." class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"></textarea>
+              </div>
+              <div class="flex items-center justify-between p-2.5 rounded-xl border border-dashed border-slate-300 text-xs">
+                <button type="button" onclick="showToast('Lampiran bukti dipilih (JPG/PDF)')" class="px-3 py-1.5 rounded-lg bg-slate-100 font-semibold cursor-pointer">Pilih Berkas</button>
+                <span class="text-slate-400">JPG/PNG/PDF, maks 2 MB</span>
+              </div>
+              <button
+                type="button"
+                onclick="const alasan = document.getElementById('pengajuanAlasan').value || 'Keperluan keluarga'; state.pengajuanList.unshift({ kegiatan: document.getElementById('pengajuanKegiatan').value, jenis: document.getElementById('pengajuanJenis').value, tanggal: '24 Des 2026', status: 'Menunggu', catatan: alasan }); showToast('Pengajuan berhasil dikirim'); state.pengajuanTab = 'Status (2)'; render();"
+                class="w-full py-3 rounded-2xl bg-tealbrand-700 text-white font-bold text-sm cursor-pointer"
+              >
+                Kirim Pengajuan
+              </button>
+            </div>
+          ` : `
+            <div class="space-y-2.5">
+              ${state.pengajuanList.map((p) => `
+                <div class="bg-white rounded-2xl p-4 border border-slate-100 space-y-1">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-900">${p.kegiatan}</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${p.status === 'Disetujui' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${p.status}</span>
+                  </div>
+                  <p class="text-[11px] text-slate-500">${p.jenis} • ${p.tanggal}</p>
+                  <p class="text-xs text-slate-600">${p.catatan}</p>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderNotifikasi() {
+      return `
+        ${headerBar('Notifikasi', '2 belum dibaca', 'beranda', `
+          <button type="button" onclick="state.notifReadIds = state.notifications.map(n=>n.id); showToast('Semua notifikasi ditandai dibaca'); render();" class="text-xs font-bold text-amber-300 hover:underline cursor-pointer">
+            Tandai dibaca
+          </button>
+        `)}
+        <div class="p-4 space-y-3">
+          ${state.notifications.map((n) => {
+            const read = state.notifReadIds.includes(n.id);
+            return `
+              <div onclick="if(!state.notifReadIds.includes('${n.id}')) state.notifReadIds.push('${n.id}'); render();" class="bg-white rounded-2xl p-3.5 border ${read ? 'border-slate-100 opacity-75' : 'border-teal-200'} space-y-1 cursor-pointer">
+                <div class="flex items-center justify-between text-[10px] text-slate-400 font-semibold">
+                  <span>${n.group}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">${n.badge}</span>
+                </div>
+                <h3 class="text-xs font-bold text-slate-900">${n.title}</h3>
+                <p class="text-xs text-slate-600">${n.body}</p>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderProfil() {
+      return `
+        ${headerBar('Profil Saya', 'Foto, data diri & tampilan', 'beranda')}
+        <div class="p-4 space-y-3">
+          <div class="bg-white rounded-3xl p-4 border border-slate-100 flex flex-col items-center text-center space-y-2">
+            <div class="w-20 h-20 rounded-full bg-tealbrand-700 text-white text-2xl font-extrabold flex items-center justify-center shadow">
+              ${state.photoEditor.savedAvatar}
+            </div>
+            <h2 class="text-base font-extrabold text-slate-900">Kader C</h2>
+            <p class="text-xs text-slate-500">Kader • RT 03 • Posyandu Desa Ragawacana</p>
+            <button type="button" onclick="go('profil-editor-foto')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-tealbrand-700 hover:bg-teal-50 cursor-pointer">
+              Ubah Foto Profil
+            </button>
+          </div>
+
+          <div class="bg-gradient-to-r from-tealbrand-700 to-tealbrand-600 text-white rounded-3xl p-4 flex items-center justify-between">
+            <div>
+              <span class="text-[10px] uppercase tracking-wider text-teal-100 font-bold">Kartu Anggota</span>
+              <h3 class="text-base font-extrabold mt-0.5">Kader C</h3>
+              <p class="text-xs text-teal-100">Kader • RT 03 • Desa Ragawacana</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold">${state.accountStatus.toUpperCase()}</span>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-100 divide-y divide-slate-100 text-xs">
+            <button type="button" onclick="go('izin-perangkat')" class="w-full p-3.5 flex items-center justify-between hover:bg-slate-50 cursor-pointer">
+              <span class="font-semibold text-slate-800">Izin Kamera & Lokasi</span>
+              <span class="text-tealbrand-700 font-bold">Kelola ›</span>
+            </button>
+            <button type="button" onclick="go('status-sesi-akun')" class="w-full p-3.5 flex items-center justify-between hover:bg-slate-50 cursor-pointer">
+              <span class="font-semibold text-slate-800">Simulasi Status Sesi & Akun</span>
+              <span class="text-amber-600 font-bold">${state.accountStatus} ›</span>
+            </button>
+            <button type="button" onclick="go('login')" class="w-full p-3.5 flex items-center justify-between text-rose-600 hover:bg-rose-50 cursor-pointer">
+              <span class="font-bold">Keluar dari Akun</span>
+              <span>›</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderEditorFoto() {
+      return `
+        ${headerBar('Atur Foto Profil', 'Pratinjau bulat 512×512', 'profil')}
+        <div class="p-4 space-y-4">
+          <div class="bg-slate-900 rounded-3xl p-6 flex flex-col items-center justify-center">
+            <div
+              class="w-40 h-40 rounded-full border-4 border-amber-400 bg-tealbrand-700 text-white flex items-center justify-center text-4xl font-extrabold overflow-hidden transition-transform"
+              style="transform: scale(${state.photoEditor.zoom / 120}) rotate(${state.photoEditor.rotate}deg);"
+            >
+              ${state.photoEditor.savedAvatar}
+            </div>
+            <p class="text-[11px] text-slate-300 mt-3">Perbesar / Perkecil (${state.photoEditor.zoom}%)</p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 border border-slate-100 space-y-3">
+            <input
+              type="range"
+              min="80"
+              max="180"
+              value="${state.photoEditor.zoom}"
+              oninput="state.photoEditor.zoom = Number(this.value); render();"
+              class="w-full accent-teal-700"
+            />
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="state.photoEditor.rotate = (state.photoEditor.rotate + 90) % 360; render();" class="py-2.5 rounded-xl border border-slate-200 text-xs font-bold cursor-pointer">Putar 90°</button>
+              <button type="button" onclick="state.photoEditor.zoom = 120; state.photoEditor.rotate = 0; render();" class="py-2.5 rounded-xl border border-slate-200 text-xs font-bold cursor-pointer">Kembalikan</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="go('profil')" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">Batal</button>
+              <button type="button" onclick="showToast('Foto profil disimpan'); go('profil');" class="py-2.5 rounded-xl bg-tealbrand-700 text-white text-xs font-bold cursor-pointer">Simpan</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderIzinPerangkat() {
+      return `
+        ${headerBar('Izin Kamera & Lokasi', 'Diperlukan untuk scan QR', 'profil')}
+        <div class="p-4 space-y-3">
+          <div class="bg-white rounded-2xl p-4 border border-slate-100 space-y-3 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-900">Kamera</span>
+              <button
+                type="button"
+                onclick="state.permissions.camera = !state.permissions.camera; render();"
+                class="px-3 py-1 rounded-full font-bold cursor-pointer ${state.permissions.camera ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}"
+              >
+                ${state.permissions.camera ? 'Diizinkan' : 'Ditolak'}
+              </button>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-900">Lokasi GPS</span>
+              <button
+                type="button"
+                onclick="state.permissions.gps = !state.permissions.gps; render();"
+                class="px-3 py-1 rounded-full font-bold cursor-pointer ${state.permissions.gps ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}"
+              >
+                ${state.permissions.gps ? 'Diizinkan' : 'Ditolak'}
+              </button>
+            </div>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 space-y-1">
+            <p class="font-bold">Cara Mengaktifkan:</p>
+            <p>1. Buka Pengaturan HP</p>
+            <p>2. Pilih Aplikasi → SiKader</p>
+            <p>3. Pilih Izin → Izinkan Kamera & Lokasi</p>
+          </div>
+          <button
+            type="button"
+            onclick="state.permissions.camera = true; state.permissions.gps = true; showToast('Izin Kamera & GPS diaktifkan'); render();"
+            class="w-full py-3 rounded-2xl bg-tealbrand-700 text-white font-bold text-sm cursor-pointer"
+          >
+            Minta Izin Ulang
+          </button>
+        </div>
+      `;
+    }
+
+    function renderStatusSesiAkun() {
+      const modes = ['Sesi Habis', 'Menunggu', 'Ditolak', 'Nonaktif', 'Aktif'];
+      const messages = {
+        'Sesi Habis': { title: 'Sesi Berakhir', body: 'Waktu masuk Anda sudah habis. Silakan masuk kembali untuk melanjutkan.' },
+        'Menunggu': { title: 'Menunggu Verifikasi', body: 'Akun Anda sedang diperiksa oleh Ketua Posyandu Desa Ragawacana.' },
+        'Ditolak': { title: 'Pendaftaran Ditolak', body: 'Data pendaftaran belum sesuai. Hubungi Ketua Posyandu untuk informasi.' },
+        'Nonaktif': { title: 'Akun Dinonaktifkan', body: 'Akun kader sedang tidak aktif untuk periode ini.' },
+        'Aktif': { title: 'Akun Aktif', body: 'Sesi Anda aktif dan siap melakukan absensi serta pencatatan balita.' },
+      };
+      const cur = messages[state.accountStatus];
+      return `
+        ${headerBar('Status Sesi & Akun', 'Simulasi 4 kondisi akun', 'profil')}
+        <div class="p-4 space-y-4">
+          <div class="flex flex-wrap gap-1.5">
+            ${modes.map((m) => `
+              <button
+                type="button"
+                onclick="state.accountStatus = '${m}'; render();"
+                class="px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${
+                  state.accountStatus === m ? 'bg-tealbrand-700 text-white border-tealbrand-700' : 'bg-white text-slate-700 border-slate-200'
+                }"
+              >
+                ${m}
+              </button>
+            `).join('')}
+          </div>
+          <div class="bg-white rounded-3xl p-6 border border-slate-100 text-center space-y-3">
+            <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">${state.accountStatus}</span>
+            <h2 class="text-lg font-extrabold text-slate-900">${cur.title}</h2>
+            <p class="text-xs text-slate-600 leading-relaxed">${cur.body}</p>
+            <button type="button" onclick="go('login')" class="w-full py-3 rounded-2xl bg-tealbrand-700 text-white font-bold text-sm cursor-pointer">
+              Masuk Ulang
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderGaleriKeadaan() {
+      return `
+        ${headerBar('Galeri Keadaan', 'Memuat, kosong, gagal & tanpa internet', 'balita')}
+        <div class="p-4 space-y-3">
+          <div class="bg-white rounded-2xl p-4 border border-slate-100 text-center space-y-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">Memuat</span>
+            <p class="text-xs font-bold text-slate-800">Sedang Memuat Data</p>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-slate-100 text-center space-y-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-teal-50 text-tealbrand-700 text-[10px] font-bold">Kosong</span>
+            <p class="text-xs font-bold text-slate-800">Belum Ada Catatan</p>
+            <button type="button" onclick="go('jadwal')" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold cursor-pointer">Lihat Jadwal</button>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-rose-200 text-center space-y-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">Gagal</span>
+            <p class="text-xs font-bold text-slate-800">Gagal Memuat Data</p>
+            <button type="button" onclick="go('balita')" class="px-3 py-1.5 rounded-xl bg-tealbrand-700 text-white text-xs font-bold cursor-pointer">Coba Lagi</button>
+          </div>
+          <div class="bg-amber-50 rounded-2xl p-4 border border-amber-200 text-center space-y-1">
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[10px] font-bold">Offline</span>
+            <p class="text-xs font-bold text-amber-950">Tidak Ada Internet</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBalitaDaftar() {
+      const filtered = state.balitaList.filter((b) => {
+        const matchStatus = state.balitaFilterStatus === 'Semua' || b.statusUkur === state.balitaFilterStatus;
+        const matchRT = state.balitaFilterRT === 'Semua RT' || b.rt === state.balitaFilterRT;
+        const matchQ = !state.balitaSearch || b.nama.toLowerCase().includes(state.balitaSearch.toLowerCase());
+        return matchStatus && matchRT && matchQ;
+      });
+      const attentionCount = state.balitaList.filter((b) => b.perhatian).length;
+
+      return `
+        ${headerBar('Data Balita', 'Desember 2026 • Ragawacana', 'beranda', `
+          <button type="button" onclick="go('balita-form')" class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold cursor-pointer">+ Tambah</button>
+        `)}
+        <div class="p-4 space-y-3">
+          <!-- KPI Grid -->
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-white rounded-2xl p-3 border border-slate-100">
+              <p class="text-lg font-extrabold text-tealbrand-700">${state.balitaList.length}</p>
+              <p class="text-[11px] text-slate-500">Terdaftar Aktif</p>
+            </div>
+            <div class="bg-white rounded-2xl p-3 border border-slate-100">
+              <p class="text-lg font-extrabold text-sky-700">5</p>
+              <p class="text-[11px] text-slate-500">Punya Buku KIA</p>
+            </div>
+            <div class="bg-white rounded-2xl p-3 border border-slate-100">
+              <p class="text-lg font-extrabold text-emerald-700">${state.balitaList.filter((b)=>b.statusUkur==='Sudah').length}</p>
+              <p class="text-[11px] text-slate-500">Sudah Diukur</p>
+            </div>
+            <div class="bg-white rounded-2xl p-3 border border-slate-100">
+              <p class="text-lg font-extrabold text-amber-600">${state.balitaList.filter((b)=>b.statusUkur==='Belum').length}</p>
+              <p class="text-[11px] text-slate-500">Belum Naik KBM</p>
+            </div>
+          </div>
+
+          <!-- Attention Banner -->
+          <button
+            type="button"
+            onclick="go('balita-perhatian')"
+            class="w-full p-3 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between text-left cursor-pointer"
+          >
+            <div>
+              <p class="text-xs font-bold text-rose-800">Perlu Perhatian (${attentionCount} balita)</p>
+              <p class="text-[10px] text-rose-600">LILA &lt;12,5 cm, BB turun, absen 2 bln</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-xl bg-rose-600 text-white text-xs font-bold">Lihat ›</span>
+          </button>
+
+          <!-- Search & RT Filter -->
+          <div class="flex gap-2">
+            <input
+              type="text"
+              value="${state.balitaSearch}"
+              oninput="state.balitaSearch = this.value; render();"
+              placeholder="Cari nama balita..."
+              class="flex-1 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
+            />
+            <select onchange="state.balitaFilterRT = this.value; render();" class="px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold">
+              ${['Semua RT', 'RT 01', 'RT 02', 'RT 03'].map((rt) => `<option ${state.balitaFilterRT === rt ? 'selected' : ''}>${rt}</option>`).join('')}
+            </select>
+          </div>
+
+          <!-- Status Pills -->
+          <div class="grid grid-cols-3 gap-1.5">
+            ${['Semua', 'Sudah', 'Belum'].map((st) => `
+              <button
+                type="button"
+                onclick="state.balitaFilterStatus = '${st}'; render();"
+                class="py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
+                  state.balitaFilterStatus === st ? 'bg-tealbrand-700 text-white' : 'bg-white text-slate-600 border border-slate-200'
+                }"
+              >
+                ${st}
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Toddler Cards -->
+          <div class="space-y-2">
+            ${filtered.map((b) => `
+              <div class="bg-white rounded-2xl p-3.5 border border-slate-100 flex items-center justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <h3 class="text-sm font-bold text-slate-900">${b.nama}</h3>
+                    <span class="text-[10px] text-slate-500">${b.jk} • ${b.usia} • ${b.rt}</span>
+                  </div>
+                  <p class="text-[11px] text-slate-500 mt-0.5">KIA: ${b.kia} • Posisi: ${b.posisi}</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onclick="state.selectedBalitaId = '${b.id}'; go('balita-detail');" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">Detail</button>
+                  <button type="button" onclick="state.selectedBalitaId = '${b.id}'; go('balita-ukur');" class="px-2.5 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold cursor-pointer">Ukur</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <button type="button" onclick="go('galeri-keadaan')" class="w-full py-2 text-xs font-semibold text-tealbrand-700 hover:underline cursor-pointer">
+            Lihat Galeri Keadaan (Empty / Loading / Error)
+          </button>
+        </div>
+      `;
+    }
+
+    function renderBalitaForm() {
+      return `
+        ${headerBar('Tambah Data Balita', 'Cek ganda & persetujuan orang tua', 'balita')}
+        <div class="p-4 space-y-3">
+          <div class="bg-white rounded-3xl p-4 border border-slate-100 space-y-3 text-xs">
+            <div>
+              <label class="font-semibold text-slate-600">Nama Balita</label>
+              <input id="newBalitaNama" type="text" placeholder="Contoh: Balita Baru" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="font-semibold text-slate-600">Jenis Kelamin</label>
+                <select id="newBalitaJK" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50">
+                  <option value="L">Laki-laki</option>
+                  <option value="P">Perempuan</option>
+                </select>
+              </div>
+              <div>
+                <label class="font-semibold text-slate-600">RT</label>
+                <select id="newBalitaRT" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50">
+                  <option>RT 01</option>
+                  <option>RT 02</option>
+                  <option>RT 03</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="font-semibold text-slate-600">Nama Orang Tua</label>
+              <input id="newBalitaOrtu" type="text" placeholder="Contoh: Ort. Balita Baru" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+            </div>
+            <div class="p-2.5 rounded-xl bg-amber-50 text-amber-900 font-semibold">
+              Usia: 18 bulan (Status: AKTIF)
+            </div>
+            <button
+              type="button"
+              onclick="const nama = document.getElementById('newBalitaNama').value.trim() || 'Balita G'; state.balitaList.unshift({ id: 'b' + Date.now(), nama, jk: document.getElementById('newBalitaJK').value, usia: '18 bln', rt: document.getElementById('newBalitaRT').value, kia: 'Ya', bb: '10.00', tb: '78.0', lk: '45.5', lila: '13.8', statusUkur: 'Belum', posisi: 'Belum diukur', ortu: document.getElementById('newBalitaOrtu').value || 'Ort. ' + nama, hp: '081234567899', layanan: 'Baru terdaftar' }); showToast('Data balita tersimpan'); go('balita');"
+              class="w-full py-3 rounded-2xl bg-tealbrand-700 text-white font-bold text-sm cursor-pointer"
+            >
+              Simpan Data Balita
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBalitaUkur() {
+      const b = state.balitaList.find((x) => x.id === state.selectedBalitaId) || state.balitaList[0];
+      const lilaVal = parseFloat(b.lila) || 12.2;
+      const isLowLila = lilaVal < 12.5;
+      return `
+        ${headerBar('Catat Pengukuran', 'Bisa diisi pukul 05:00–23:59 WIB', 'balita')}
+        <div class="p-4 space-y-3">
+          <div class="bg-white rounded-3xl p-4 border border-slate-100 space-y-3 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-900 text-sm">${b.nama} • ${b.usia}</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-teal-50 text-tealbrand-700 font-bold">${b.rt}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="font-semibold text-slate-600">Berat (kg)</label>
+                <input id="ukurBB" type="number" step="0.05" value="${b.bb}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div>
+                <label class="font-semibold text-slate-600">Tinggi/PB (cm)</label>
+                <input id="ukurTB" type="number" step="0.1" value="${b.tb}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div>
+                <label class="font-semibold text-slate-600">LK (cm)</label>
+                <input id="ukurLK" type="number" step="0.1" value="${b.lk}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div>
+                <label class="font-semibold text-slate-600">LILA (cm)</label>
+                <input id="ukurLILA" type="number" step="0.1" value="${b.lila}" oninput="b.lila=this.value;" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+            </div>
+
+            ${isLowLila ? `
+              <div class="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 font-semibold">
+                ⚠ LILA &lt;12,5 cm: Perlu diperiksa petugas
+              </div>
+            ` : ''}
+
+            <div class="space-y-1.5">
+              <p class="font-semibold text-slate-700">Layanan yang Diterima</p>
+              <label class="flex items-center gap-2"><input type="checkbox" checked class="accent-teal-700" /> Vitamin A</label>
+              <label class="flex items-center gap-2"><input type="checkbox" checked class="accent-teal-700" /> PMT</label>
+              <label class="flex items-center gap-2"><input type="checkbox" class="accent-teal-700" /> Obat cacing</label>
+            </div>
+
+            <button
+              type="button"
+              onclick="b.bb = document.getElementById('ukurBB').value; b.tb = document.getElementById('ukurTB').value; b.lk = document.getElementById('ukurLK').value; b.lila = document.getElementById('ukurLILA').value; b.statusUkur = 'Sudah'; b.posisi = 'Terukur'; showToast('Pengukuran ' + b.nama + ' tersimpan'); go('balita-detail');"
+              class="w-full py-3 rounded-2xl bg-tealbrand-700 text-white font-bold text-sm cursor-pointer"
+            >
+              Simpan Pengukuran
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBalitaDetail() {
+      const b = state.balitaList.find((x) => x.id === state.selectedBalitaId) || state.balitaList[0];
+      return `
+        ${headerBar(b.nama, `${b.usia} • ${b.rt} • ${b.jk === 'L' ? 'Laki-laki' : 'Perempuan'}`, 'balita')}
+        <div class="p-4 space-y-3">
+          <div class="bg-white rounded-3xl p-4 border border-slate-100 space-y-2 text-xs">
+            <div class="flex justify-between"><span class="text-slate-500">Orang Tua</span><span class="font-bold">${b.ortu}</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Buku KIA</span><span class="font-bold">${b.kia}</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">BB / TB</span><span class="font-bold">${b.bb} kg / ${b.tb} cm</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">LILA</span><span class="font-bold">${b.lila} cm</span></div>
+          </div>
+
+          <div class="bg-white rounded-3xl p-4 border border-slate-100 space-y-2">
+            <h3 class="text-xs font-bold text-slate-900">Grafik Pertumbuhan (BB)</h3>
+            <svg viewBox="0 0 300 85" class="w-full h-24">
+              <polyline fill="none" stroke="#0F7686" stroke-width="3" stroke-linecap="round" points="15,65 80,55 145,48 210,36 280,25" />
+              <circle cx="280" cy="25" r="5" fill="#F59E0B" />
+            </svg>
+          </div>
+
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs text-amber-950 space-y-1">
+            <p class="font-bold">Status Gizi (Menunggu Verifikasi)</p>
+            <p>Belum ditampilkan sebelum contoh perhitungan dicocokkan dengan acuan resmi WHO &amp; Permenkes 2/2020.</p>
+          </div>
+
+          <button type="button" onclick="go('balita-ukur')" class="w-full py-3 rounded-2xl bg-amber-500 text-slate-950 font-extrabold text-sm cursor-pointer">
+            Catat Pengukuran Baru
+          </button>
+        </div>
+      `;
+    }
+
+    function renderBalitaPerhatian() {
+      const items = state.balitaList.filter((b) => b.perhatian);
+      return `
+        ${headerBar('Perlu Perhatian', 'LILA <12,5 cm, BB turun, absen 2 bln', 'balita')}
+        <div class="p-4 space-y-3">
+          ${items.map((b) => `
+            <div class="bg-white rounded-3xl p-4 border border-rose-200 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-extrabold text-slate-900">${b.nama} (${b.rt})</h3>
+                <span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">Tindak Lanjut</span>
+              </div>
+              <p class="text-xs text-slate-600">${b.ortu} • ${b.perhatian}</p>
+              <button
+                type="button"
+                onclick="showToast('Membuka WhatsApp ke ' + '${b.ortu}' + ' (' + '${b.hp}' + ')')"
+                class="w-full py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs cursor-pointer"
+              >
+                Kirim WhatsApp
+              </button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // MAIN RENDER & DRAWER
+    // =========================================================================
+    function render() {
+      const content = document.getElementById('appContent');
+      const badge = document.getElementById('screenCodeBadge');
+      const gps = document.getElementById('gpsIndicator');
+      const meta = SCREENS.find((s) => s.id === state.screen) || SCREENS[6];
+
+      badge.textContent = meta.code;
+      gps.textContent = state.permissions.gps ? 'GPS 18m' : 'GPS Off';
+
+      const map = {
+        splash: renderSplash,
+        panduan: renderPanduan,
+        login: renderLogin,
+        registrasi: renderRegistrasi,
+        'lupa-password': renderLupaPassword,
+        'menunggu-verifikasi': renderMenungguVerifikasi,
+        beranda: renderBeranda,
+        jadwal: renderJadwal,
+        'jadwal-detail': renderJadwalDetail,
+        scan: renderScanQR,
+        'scan-hasil': renderScanHasil,
+        riwayat: renderRiwayat,
+        pengajuan: renderPengajuan,
+        notifikasi: renderNotifikasi,
+        profil: renderProfil,
+        'profil-editor-foto': renderEditorFoto,
+        'izin-perangkat': renderIzinPerangkat,
+        'status-sesi-akun': renderStatusSesiAkun,
+        'galeri-keadaan': renderGaleriKeadaan,
+        balita: renderBalitaDaftar,
+        'balita-form': renderBalitaForm,
+        'balita-ukur': renderBalitaUkur,
+        'balita-detail': renderBalitaDetail,
+        'balita-perhatian': renderBalitaPerhatian,
+      };
+
+      content.innerHTML = (map[state.screen] || renderBeranda)();
+
+      // Highlight bottom nav
+      const activeTab =
+        state.screen === 'balita' || state.screen.startsWith('balita-') || state.screen === 'galeri-keadaan' ? 'balita' :
+        state.screen === 'scan' || state.screen === 'scan-hasil' ? 'scan' :
+        state.screen === 'riwayat' || state.screen === 'pengajuan' ? 'riwayat' :
+        state.screen === 'profil' || state.screen.startsWith('profil-') || state.screen === 'izin-perangkat' || state.screen === 'status-sesi-akun' ? 'profil' :
+        state.screen === 'beranda' || state.screen === 'jadwal' || state.screen === 'jadwal-detail' || state.screen === 'notifikasi' ? 'beranda' :
+        null;
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const key = btn.getAttribute('data-nav');
+        if (key === 'scan') return;
+        const isActive = key === activeTab;
+        btn.classList.toggle('text-tealbrand-700', isActive);
+        btn.classList.toggle('bg-teal-50/70', isActive);
+        btn.classList.toggle('text-slate-500', !isActive);
+      });
+    }
+
+    function initDrawer() {
+      const drawer = document.getElementById('screenDrawer');
+      const list = document.getElementById('screenDrawerList');
+      list.innerHTML = SCREENS.map((s) => `
+        <button
+          type="button"
+          onclick="go('${s.id}'); document.getElementById('screenDrawer').classList.add('hidden');"
+          class="p-2.5 rounded-2xl border text-left transition cursor-pointer ${
+            state.screen === s.id ? 'bg-teal-50 border-tealbrand-700 text-tealbrand-800' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+          }"
+        >
+          <p class="font-mono text-[10px] text-slate-400">${s.code}</p>
+          <p class="text-xs font-bold leading-snug">${s.label}</p>
+        </button>
+      `).join('');
+
+      const open = () => drawer.classList.remove('hidden');
+      const close = () => drawer.classList.add('hidden');
+      document.getElementById('openDrawerBtn').addEventListener('click', open);
+      document.getElementById('openDrawerBtnMobile').addEventListener('click', open);
+      document.getElementById('closeDrawerBtn').addEventListener('click', close);
+      drawer.addEventListener('click', (e) => {
+        if (e.target === drawer) close();
+      });
+    }
+
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => go(btn.getAttribute('data-nav')));
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initDrawer();
+      render();
+    });
+  </script>
+</body>
+</html>
